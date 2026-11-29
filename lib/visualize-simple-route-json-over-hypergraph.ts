@@ -289,14 +289,19 @@ const getOverlayBounds = (
     const shape = getRegionShape(region.d)
     if (shape.center) points.push(shape.center)
     if (shape.rect) {
+      const radians = ((shape.rect.ccwRotationDegrees ?? 0) * Math.PI) / 180
+      const cos = Math.abs(Math.cos(radians))
+      const sin = Math.abs(Math.sin(radians))
+      const halfWidth = (shape.rect.width * cos + shape.rect.height * sin) / 2
+      const halfHeight = (shape.rect.width * sin + shape.rect.height * cos) / 2
       points.push(
         {
-          x: shape.rect.center.x - shape.rect.width / 2,
-          y: shape.rect.center.y - shape.rect.height / 2,
+          x: shape.rect.center.x - halfWidth,
+          y: shape.rect.center.y - halfHeight,
         },
         {
-          x: shape.rect.center.x + shape.rect.width / 2,
-          y: shape.rect.center.y + shape.rect.height / 2,
+          x: shape.rect.center.x + halfWidth,
+          y: shape.rect.center.y + halfHeight,
         },
       )
     }
@@ -337,11 +342,16 @@ const getRegionShape = (
   const record = asRecord(data)
   if (!record) return {}
 
+  const polygon = getPolygonFromRecord(record)
+  if (polygon) {
+    return {
+      center: getPointFromData(record.center) ?? averagePoints(polygon),
+      polygon,
+    }
+  }
+
   const rect = getRectFromRecord(record)
   if (rect) return { center: rect.center, rect }
-
-  const polygon = getPolygonFromRecord(record)
-  if (polygon) return { center: averagePoints(polygon), polygon }
 
   const center = getPointFromData(record)
   if (center) return { center }
